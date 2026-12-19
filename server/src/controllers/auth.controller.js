@@ -42,16 +42,26 @@ function getJwtSecret() {
 }
 
 function getClientUrl() {
-  return (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  const configured = process.env.CLIENT_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, '');
+  }
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+  return 'http://localhost:5173';
 }
 
 function getGoogleOAuthConfig() {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
   const port = process.env.PORT || 5000;
+  const fallbackOrigin = process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : `http://localhost:${port}`;
   const callbackUrl =
     process.env.GOOGLE_CALLBACK_URL?.trim() ||
-    `http://localhost:${port}/api/auth/google/callback`;
+    `${fallbackOrigin}/api/auth/google/callback`;
 
   return { clientId, clientSecret, callbackUrl };
 }

@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import connectDB from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
 import jobRoutes from './routes/job.routes.js';
@@ -12,7 +13,9 @@ import adminRoutes from './routes/admin.routes.js';
 dotenv.config({ path: new URL('../.env', import.meta.url), override: true });
 
 const app = express();
-const clientUrl = process.env.CLIENT_URL;
+const clientUrl =
+  process.env.CLIENT_URL?.trim() ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '');
 
 if (!clientUrl) {
   console.warn(
@@ -40,6 +43,13 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
   });
+});
+
+app.use(async (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    await connectDB();
+  }
+  next();
 });
 
 app.use('/api/auth', authRoutes);
@@ -80,7 +90,11 @@ const startServer = async () => {
   });
 };
 
-startServer().catch((error) => {
-  console.error(`Server failed to start: ${error.message}`);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((error) => {
+    console.error(`Server failed to start: ${error.message}`);
+    process.exit(1);
+  });
+}
+
+export default app;
