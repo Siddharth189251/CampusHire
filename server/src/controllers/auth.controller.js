@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
+import { getLastDbError } from '../config/db.js';
 import User from '../models/User.js';
 
 const SALT_ROUNDS = 10;
@@ -88,9 +89,12 @@ export async function register(req, res, next) {
   try {
     getJwtSecret();
     if (mongoose.connection.readyState !== 1) {
+      const dbDetail = getLastDbError();
       return res.status(503).json({
         success: false,
-        message: 'Database is not connected on the server.',
+        message: dbDetail
+          ? `Database is not connected on the server: ${dbDetail}`
+          : 'Database is not connected on the server.',
       });
     }
     const { name, email, password } = req.body;
@@ -127,9 +131,12 @@ export async function register(req, res, next) {
 export async function login(req, res, next) {
   try {
     if (mongoose.connection.readyState !== 1) {
+      const dbDetail = getLastDbError();
       return res.status(503).json({
         success: false,
-        message: 'Database is not connected on the server.',
+        message: dbDetail
+          ? `Database is not connected on the server: ${dbDetail}`
+          : 'Database is not connected on the server.',
       });
     }
     const { email, password } = req.body;
@@ -327,9 +334,12 @@ export async function googleAuthCallback(req, res) {
     }
 
     if (mongoose.connection.readyState !== 1) {
+      const dbDetail = getLastDbError();
       return redirectWithOAuthError(
         res,
-        'Database is not connected on the server. Verify MongoDB Atlas IP access list and restart the server.'
+        dbDetail
+          ? `Database is not connected on the server: ${dbDetail}`
+          : 'Database is not connected on the server. Verify MongoDB Atlas IP access list and restart the server.'
       );
     }
 
